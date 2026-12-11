@@ -1,0 +1,806 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>여행 가계부</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: ledger. Summary and quick entry on the left, category breakdown and day-grouped list on the right (one column on phones). */
+:root {
+  --bg: #eef2f3;
+  --surface: #ffffff;
+  --ink: #12232a;
+  --muted: #566a72;
+  --line: #d3dde0;
+  --accent: #0b6e78;
+  --accent-ink: #ffffff;
+  --accent-soft: #d9edef;
+  --warn: #b4412f;
+  --warn-soft: #f7ded8;
+  --font-display: "Space Grotesk", "Noto Sans KR", system-ui, sans-serif;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1619;
+    --surface: #152227;
+    --ink: #e6eef0;
+    --muted: #94a7ae;
+    --line: #27383e;
+    --accent: #4cc3cf;
+    --accent-ink: #06262a;
+    --accent-soft: #17383d;
+    --warn: #ff8f77;
+    --warn-soft: #3b221c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1619;
+  --surface: #152227;
+  --ink: #e6eef0;
+  --muted: #94a7ae;
+  --line: #27383e;
+  --accent: #4cc3cf;
+  --accent-ink: #06262a;
+  --accent-soft: #17383d;
+  --warn: #ff8f77;
+  --warn-soft: #3b221c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.app { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+h1, h2, h3, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+
+/* header */
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.top > div { min-width: 0; }
+.eyebrow { font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+h1 { font-family: var(--font-display); font-size: 28px; line-height: 1.2; font-weight: 700; text-wrap: balance; overflow-wrap: anywhere; }
+.btn {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 8px;
+  padding: 8px 14px; cursor: pointer; font-weight: 500; white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.btn.danger { color: var(--warn); border-color: var(--warn); }
+.btn.danger.armed { background: var(--warn); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* banner and settings */
+.banner {
+  background: var(--accent-soft); border-radius: 10px; padding: 12px 14px;
+  display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+}
+.banner p { flex: 1 1 240px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label, .legend { font-size: 12px; color: var(--muted); }
+.field input, .field select {
+  width: 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 10px;
+}
+.hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+/* layout */
+.grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (min-width: 860px) { .grid { grid-template-columns: 400px minmax(0, 1fr); } }
+
+/* summary */
+.label { font-size: 12px; color: var(--muted); }
+.total { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.total .big { font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
+.total .unit { font-size: 16px; color: var(--muted); }
+.meter { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; border: 1px solid var(--line); }
+.meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s ease; }
+.meter.over i { background: var(--warn); }
+.meter.sm { height: 6px; margin-top: 4px; }
+.budget-line { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; margin-top: 6px; }
+.budget-line .over-text { color: var(--warn); font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.stats strong { display: block; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.split { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.check { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
+.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+
+/* entry form */
+.entry h2, .section-title { font-size: 15px; font-weight: 700; }
+.entry form { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.seg label { position: relative; }
+.seg input, .chip input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span {
+  display: block; text-align: center; padding: 8px 10px; border: 1px solid var(--line);
+  background: var(--bg); cursor: pointer; font-size: 14px;
+}
+.seg label:first-child span { border-radius: 8px 0 0 8px; }
+.seg label:last-child span { border-radius: 0 8px 8px 0; border-left: 0; }
+.seg input:checked + span { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.seg input:focus-visible + span, .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.amount-input {
+  width: 100%; font-family: var(--font-display); font-size: 30px; font-weight: 700;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.preview { font-size: 13px; color: var(--muted); min-height: 20px; margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.chip { position: relative; }
+.chip span {
+  display: block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg); cursor: pointer; font-size: 14px;
+}
+.chip input:checked + span { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 700; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 380px) { .row2 { grid-template-columns: 1fr; } }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions .primary { flex: 1 1 140px; padding: 11px 14px; }
+.msg { font-size: 13px; color: var(--warn); min-height: 18px; }
+
+/* breakdown + list */
+.breakdown ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.b-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.b-top em { font-style: normal; color: var(--muted); margin-left: 6px; font-size: 12px; }
+.empty { color: var(--muted); font-size: 14px; margin-top: 10px; }
+.day-group + .day-group { margin-top: 18px; }
+.day { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+.row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;
+  text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line);
+  padding: 11px 2px; cursor: pointer; border-radius: 0;
+}
+.row:hover { background: var(--accent-soft); }
+.r-main { display: flex; flex-direction: column; min-width: 0; }
+.r-title { font-weight: 500; overflow-wrap: anywhere; }
+.r-meta { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.r-amt { font-weight: 700; font-size: 16px; white-space: nowrap; }
+.tag { font-size: 11px; background: var(--accent-soft); border-radius: 4px; padding: 0 5px; margin-left: 6px; color: var(--ink); }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+/* exchange */
+.ex-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ex-head > div { min-width: 0; }
+#exBody { margin-top: 12px; }
+#exForm { display: flex; flex-direction: column; gap: 14px; }
+.sub { font-size: 14px; font-weight: 700; margin: 22px 0 8px; }
+#exForm .sub { margin: 0; }
+.r-side { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.r-sub { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ex-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ex-sum + .ex-sum { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ex-sum strong { display: block; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.neg { color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
+</style>
+
+<div class="app">
+  <header class="top">
+    <div>
+      <p class="eyebrow" id="eyebrow"></p>
+      <h1 id="tripName">여행 가계부</h1>
+    </div>
+    <button type="button" class="btn" id="settingsBtn" aria-expanded="false" aria-controls="settings">설정</button>
+  </header>
+
+  <div class="banner" id="banner" hidden>
+    <p>예시 지출이 들어 있어요. 화면을 둘러본 뒤 지우고 시작하세요. 통화와 예산은 설정에서 바꿀 수 있어요.</p>
+    <button type="button" class="btn" id="clearSample">예시 지우기</button>
+  </div>
+
+  <section class="panel" id="settings" hidden>
+    <h2 class="section-title">여행 설정</h2>
+    <div class="settings-grid">
+      <div class="field"><label for="setName">여행 이름</label><input id="setName" type="text" maxlength="40"></div>
+      <div class="field"><label for="setCur">현지 통화</label><select id="setCur"></select></div>
+      <div class="field"><label for="setRate" id="rateLabel">환율 (원)</label><input id="setRate" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div class="field"><label for="setBudget">전체 예산 (원)</label><input id="setBudget" type="number" inputmode="numeric" step="1000" min="0"></div>
+      <div class="field"><label for="setStart">출발일</label><input id="setStart" type="date"></div>
+      <div class="field"><label for="setEnd">귀국일</label><input id="setEnd" type="date"></div>
+    </div>
+    <p class="hint">기본 환율은 환전 기록이 없을 때만 지출 추가에 쓰여요. 환전 기록이 있으면 환전 평균 시세가 대신 적용돼요. 환율이 바뀌어도 이미 적은 지출은 입력할 때의 환율 그대로 남아요.</p>
+  </section>
+
+  <main class="grid">
+    <div class="col">
+      <section class="panel" id="summary" aria-label="지출 요약"></section>
+
+      <section class="panel" id="exchange" aria-labelledby="exTitle">
+        <div class="ex-head">
+          <div>
+            <h2 class="section-title" id="exTitle">환전 (준비한 현금)</h2>
+            <p class="split num" id="exLine"></p>
+          </div>
+          <button type="button" class="btn" id="exToggle" aria-expanded="true" aria-controls="exBody">접기</button>
+        </div>
+        <div id="exBody">
+          <form id="exForm" autocomplete="off" novalidate>
+            <h3 class="sub" id="exFormTitle">환전 추가</h3>
+            <div class="row2">
+              <div class="field"><label for="exYen">환전한 엔화 (JPY)</label><input id="exYen" type="text" inputmode="numeric" placeholder="예: 100000"></div>
+              <div class="field"><label for="exRate">적용 환율 (1엔 = ?원)</label><input id="exRate" type="text" inputmode="decimal" list="exRateList" placeholder="예: 8.3"><datalist id="exRateList"></datalist></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label for="exPct">수수료 우대</label><select id="exPct"></select></div>
+              <div class="field"><label for="exDate">환전 날짜</label><input id="exDate" type="date"></div>
+            </div>
+            <div class="field"><label for="exBank">은행</label><input id="exBank" type="text" maxlength="40" placeholder="예: 하나은행 모바일 환전"></div>
+            <div class="field"><label for="exKrw">실제 낸 원화 (선택)</label><input id="exKrw" type="text" inputmode="numeric" placeholder="영수증 금액이 있으면 입력"></div>
+            <div class="field"><label for="exMemo">메모</label><input id="exMemo" type="text" maxlength="60" placeholder="예: 인천공항 수령"></div>
+            <p class="preview" id="exPreview"></p>
+            <p class="msg" id="exMsg" role="status"></p>
+            <div class="actions">
+              <button type="submit" class="btn primary" id="exSubmit">추가</button>
+              <button type="button" class="btn" id="exCancel" hidden>취소</button>
+              <button type="button" class="btn danger" id="exDelete" hidden>삭제</button>
+            </div>
+          </form>
+          <h3 class="sub">환전 내역</h3>
+          <div id="exList"></div>
+          <h3 class="sub">환전 요약</h3>
+          <div id="exSummary"></div>
+        </div>
+      </section>
+
+      <section class="panel entry" id="entry" aria-labelledby="entryTitle">
+        <h2 id="entryTitle">지출 추가</h2>
+        <form id="form" autocomplete="off" novalidate>
+          <div class="seg" role="radiogroup" aria-label="입력 통화">
+            <label for="mode-local"><input type="radio" name="mode" id="mode-local" value="local" checked><span id="modeLocalText">현지 통화</span></label>
+            <label for="mode-krw"><input type="radio" name="mode" id="mode-krw" value="krw"><span>원화</span></label>
+          </div>
+          <div>
+            <label class="legend" for="amount">금액</label>
+            <input class="amount-input" id="amount" type="text" inputmode="decimal" placeholder="0" aria-describedby="preview">
+            <p class="preview" id="preview"></p>
+          </div>
+          <fieldset>
+            <legend class="legend">분류</legend>
+            <div class="chips" id="cats"></div>
+          </fieldset>
+          <div class="field" id="jpyField" hidden><label for="jpy">엔화 금액 (선택)</label><input id="jpy" type="text" inputmode="numeric" placeholder="예: 1200"></div>
+          <div class="field"><label for="place">사용처</label><input id="place" type="text" maxlength="60" placeholder="예: 이치란라멘 오사카점"></div>
+          <div class="field"><label for="memo">메모</label><input id="memo" type="text" maxlength="60" placeholder="예: 점심 라멘"></div>
+          <div class="row2">
+            <fieldset>
+              <legend class="legend">결제</legend>
+              <div class="seg" role="radiogroup" aria-label="결제 수단" style="margin-top:6px">
+                <label for="pay-cash"><input type="radio" name="pay" id="pay-cash" value="cash" checked><span>현금</span></label>
+                <label for="pay-card"><input type="radio" name="pay" id="pay-card" value="card"><span>카드</span></label>
+              </div>
+            </fieldset>
+            <div class="field"><label for="date">날짜</label><input id="date" type="date"></div>
+          </div>
+          <label class="check" for="pre"><input type="checkbox" id="pre"><span>사전 경비 (항공권·숙소·보험처럼 출발 전에 낸 비용)</span></label>
+          <p class="msg" id="formMsg" role="status"></p>
+          <div class="actions">
+            <button type="submit" class="btn primary" id="submitBtn">추가</button>
+            <button type="button" class="btn" id="cancelEdit" hidden>취소</button>
+            <button type="button" class="btn danger" id="deleteBtn" hidden>삭제</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel breakdown" id="breakdown" aria-label="분류별 지출"></section>
+      <section class="panel" id="list" aria-label="지출 내역"></section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span id="syncNote" role="status"></span>
+    <button type="button" class="btn" id="exportBtn" hidden>CSV로 내보내기</button>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+
+  var CATS = [
+    { id: "food", label: "식비" }, { id: "cafe", label: "카페·간식" }, { id: "move", label: "교통" },
+    { id: "stay", label: "숙소" }, { id: "shop", label: "쇼핑" }, { id: "sight", label: "관광·체험" },
+    { id: "etc", label: "기타" }
+  ];
+  // Rough reference rates (KRW per 1 unit). Editable in settings.
+  var CUR = {
+    JPY: { n: "일본 엔", dec: 0, rate: 9.3 }, USD: { n: "미국 달러", dec: 2, rate: 1400 },
+    EUR: { n: "유로", dec: 2, rate: 1600 }, THB: { n: "태국 바트", dec: 0, rate: 43 },
+    VND: { n: "베트남 동", dec: 0, rate: 0.056 }, TWD: { n: "대만 달러", dec: 0, rate: 45 },
+    CNY: { n: "중국 위안", dec: 1, rate: 195 }, GBP: { n: "영국 파운드", dec: 2, rate: 1850 },
+    HKD: { n: "홍콩 달러", dec: 1, rate: 180 }, SGD: { n: "싱가포르 달러", dec: 2, rate: 1090 },
+    AUD: { n: "호주 달러", dec: 2, rate: 920 }, PHP: { n: "필리핀 페소", dec: 0, rate: 24 },
+    IDR: { n: "인도네시아 루피아", dec: 0, rate: 0.087 }, MYR: { n: "말레이시아 링깃", dec: 2, rate: 330 }
+  };
+  var LS = "trip-ledger-v1";
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function parseYmd(s) { var p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function dayDiff(a, b) { return Math.round((parseYmd(b) - parseYmd(a)) / 864e5); }
+  function todayStr() { return ymd(new Date()); }
+  function fmtN(n, dec) { return n.toLocaleString("ko-KR", { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+  function won(n) { return fmtN(Math.round(n), 0) + "원"; }
+  function locFmt(n, c) { return fmtN(n, CUR[c] ? CUR[c].dec : 2) + " " + c; }
+  function catLabel(id) { for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i].label; return "기타"; }
+  function parseAmount(s) { var n = Number(String(s).replace(/[,\s]/g, "")); return isFinite(n) && n > 0 ? n : 0; }
+
+  function seed() {
+    var t = todayStr(), y = ymd(new Date(Date.now() - 864e5)), r = CUR.JPY.rate;
+    function mk(i, date, cat, memo, pay, input, amt) {
+      return { id: "s" + i, t: i, date: date, cat: cat, memo: memo, pay: pay, input: input, cur: "JPY", rate: r,
+        loc: input === "local" ? amt : amt / r, krw: input === "local" ? Math.round(amt * r) : amt, sample: true };
+    }
+    return {
+      v: 1, updatedAt: 0, exchanges: [],
+      trip: { name: "나의 여행", cur: "JPY", rate: r, budget: 1000000, start: "", end: "" },
+      expenses: [
+        mk(1, y, "stay", "숙소 1박", "card", "krw", 110000),
+        mk(2, y, "food", "저녁 라멘", "card", "local", 1200),
+        mk(3, y, "move", "지하철", "cash", "local", 480),
+        mk(4, t, "cafe", "편의점 간식", "cash", "local", 650),
+        mk(5, t, "shop", "기념품", "card", "local", 4800)
+      ]
+    };
+  }
+  function normalize(d) {
+    var base = seed();
+    d = d && typeof d === "object" ? d : {};
+    var trip = Object.assign({}, base.trip, d.trip || {});
+    var ex = Array.isArray(d.expenses) ? d.expenses : [];
+    var exs = Array.isArray(d.exchanges) ? d.exchanges : [];
+    return { v: 1, updatedAt: Number(d.updatedAt) || 0, trip: trip, expenses: ex, exchanges: exs };
+  }
+  function loadLocal() {
+    try { var s = localStorage.getItem(LS); if (s) return normalize(JSON.parse(s)); } catch (e) {}
+    return null;
+  }
+  function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
+
+  var state = loadLocal() || seed();
+  var editing = null, ref = null, writing = false, dirty = false, timer = null, dlNS = null, sync = "local";
+  var editingEx = null, exOpen = true, exArmTimer = null;
+  try { exOpen = localStorage.getItem(LS + "-ex") !== "0"; } catch (e) {}
+
+  /* ---------- persistence ---------- */
+  function setSync(s) { sync = s; renderSync(); }
+  function renderSync() {
+    var t = { local: "이 기기에 저장됨", syncing: "저장 중…", cloud: "저장됨 · 같은 계정으로 연 다른 기기에서도 보여요", error: "계정 저장에 실패했어요. 이 기기에는 저장됨" };
+    $("syncNote").textContent = t[sync] || t.local;
+  }
+  function flush() {
+    if (!ref || writing || !dirty) return;
+    writing = true; dirty = false; setSync("syncing");
+    ref.set(JSON.parse(JSON.stringify(state))).then(function () { setSync("cloud"); }, function () { setSync("error"); })
+      .then(function () { writing = false; if (dirty) flush(); });
+  }
+  function persist() { saveLocal(); dirty = true; clearTimeout(timer); timer = setTimeout(flush, 500); }
+  function mutate(fn) { fn(state); state.updatedAt = Date.now(); persist(); render(); }
+
+  /* ---------- derived numbers ---------- */
+  function fmtRate(r) { return fmtN(r, r < 1 ? 3 : 2); }
+  function exTotals() {
+    var yen = 0, krw = 0, lo = null, hi = null;
+    state.exchanges.forEach(function (x) {
+      yen += x.yen; krw += x.krw;
+      var r = x.krw / x.yen;
+      lo = lo == null ? r : Math.min(lo, r); hi = hi == null ? r : Math.max(hi, r);
+    });
+    return { n: state.exchanges.length, yen: yen, krw: krw, avg: yen > 0 ? krw / yen : 0, lo: lo, hi: hi };
+  }
+  function usingAvg() { return state.trip.cur === "JPY" && exTotals().avg > 0; }
+  function appliedRate() { return usingAvg() ? exTotals().avg : state.trip.rate; }
+  function rateSource() { return editing ? "저장된 환율" : (usingAvg() ? "환전 평균 시세" : "설정 환율"); }
+  function cashYenSpent() {
+    var s = 0;
+    state.expenses.forEach(function (e) { if (e.pay === "cash" && e.input === "local" && e.cur === "JPY") s += e.loc; });
+    return s;
+  }
+  function totals() {
+    var total = 0, pre = 0, today = 0, t = todayStr(), by = {}, dates = {}, nTrip = 0;
+    state.expenses.forEach(function (e) {
+      total += e.krw; by[e.cat] = (by[e.cat] || 0) + e.krw;
+      if (e.pre) { pre += e.krw; return; }
+      nTrip++; dates[e.date] = 1;
+      if (e.date === t) today += e.krw;
+    });
+    return { total: total, pre: pre, trip: total - pre, nTrip: nTrip, today: today, by: by, nDates: Object.keys(dates).length };
+  }
+  function avgPerDay(T) {
+    if (!T.nTrip) return null;
+    var tr = state.trip, t = todayStr(), days;
+    if (tr.start) { var end = tr.end && tr.end < t ? tr.end : t; days = Math.max(1, dayDiff(tr.start, end) + 1); }
+    else days = Math.max(1, T.nDates);
+    return T.trip / days;
+  }
+  function dailyLeft(T) {
+    var tr = state.trip, t = todayStr();
+    if (!tr.budget || !tr.end || tr.end < t) return null;
+    var from = tr.start && tr.start > t ? tr.start : t;
+    var days = Math.max(1, dayDiff(from, tr.end) + 1);
+    return (tr.budget - T.total) / days;
+  }
+
+  /* ---------- render ---------- */
+  function renderHeader() {
+    var tr = state.trip, c = CUR[tr.cur];
+    $("tripName").textContent = tr.name || "여행 가계부";
+    $("eyebrow").textContent = (c ? c.n : tr.cur) + " (" + tr.cur + ") · 1 " + tr.cur + " = " + fmtRate(appliedRate()) + "원" + (usingAvg() ? " (환전 평균)" : "");
+    document.title = (tr.name || "여행 가계부");
+    $("rateLabel").textContent = "기본 환율 (1 " + tr.cur + " = ?원)";
+    if (!editing) $("modeLocalText").textContent = "현지 통화 · " + tr.cur;
+    $("banner").hidden = !state.expenses.some(function (e) { return e.sample; });
+  }
+  function renderSummary(T) {
+    var tr = state.trip, h = '<p class="label">총 지출</p><div class="total"><span class="big num">' + fmtN(Math.round(T.total), 0) + '</span><span class="unit">원</span></div>';
+    if (T.pre > 0) h += '<p class="split num">사전 경비 ' + won(T.pre) + ' · 여행 중 ' + won(T.trip) + '</p>';
+    if (tr.budget > 0) {
+      var pct = Math.min(100, T.total / tr.budget * 100), over = T.total > tr.budget;
+      h += '<div class="meter' + (over ? " over" : "") + '" style="margin-top:12px" role="progressbar" aria-label="예산 사용률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct) + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>';
+      h += '<div class="budget-line"><span>예산 ' + won(tr.budget) + ' 중 ' + Math.round(T.total / tr.budget * 100) + '% 사용</span>' +
+        (over ? '<span class="over-text num">' + won(T.total - tr.budget) + ' 초과</span>' : '<span class="num">' + won(tr.budget - T.total) + ' 남음</span>') + "</div>";
+    } else {
+      h += '<p class="hint">예산을 정하면 남은 금액을 보여줘요. <button type="button" class="link" id="openSettings">설정 열기</button></p>';
+    }
+    var avg = avgPerDay(T), left = dailyLeft(T);
+    h += '<div class="stats"><div><span class="label">오늘</span><strong class="num">' + won(T.today) + '</strong></div>' +
+      '<div><span class="label">하루 평균</span><strong class="num">' + (avg == null ? "–" : won(avg)) + '</strong></div>' +
+      '<div><span class="label">남은 하루 예산</span><strong class="num">' + (left == null ? "–" : (left < 0 ? "−" + won(-left) : won(left))) + "</strong></div></div>";
+    if (left == null && tr.budget > 0) h += '<p class="hint">귀국일을 정하면 하루에 쓸 수 있는 금액을 계산해요.</p>';
+    if (T.pre > 0) h += '<p class="hint">오늘 지출과 하루 평균에는 사전 경비가 들어가지 않아요. 예산에는 포함돼요.</p>';
+    $("summary").innerHTML = h;
+  }
+  function renderBreakdown(T) {
+    var rows = CATS.map(function (c) { return { id: c.id, label: c.label, v: T.by[c.id] || 0 }; })
+      .filter(function (r) { return r.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+    var h = '<h2 class="section-title">분류별 지출</h2>';
+    if (!rows.length) h += '<p class="empty">아직 지출이 없어요. 왼쪽 입력란에서 첫 지출을 추가해 보세요.</p>';
+    else {
+      h += "<ul>" + rows.map(function (r) {
+        var p = r.v / T.total * 100;
+        return '<li><div class="b-top"><span>' + esc(r.label) + '</span><span class="num">' + won(r.v) + "<em>" + Math.round(p) + '%</em></span></div><div class="meter sm"><i style="width:' + Math.max(2, p).toFixed(1) + '%"></i></div></li>';
+      }).join("") + "</ul>";
+    }
+    $("breakdown").innerHTML = h;
+  }
+  function renderList() {
+    var h = '<h2 class="section-title" style="margin-bottom:10px">지출 내역</h2>';
+    if (!state.expenses.length) { $("list").innerHTML = h + '<p class="empty">내역이 없어요.</p>'; return; }
+    var groups = {};
+    state.expenses.forEach(function (e) { (groups[e.date] = groups[e.date] || []).push(e); });
+    Object.keys(groups).sort().reverse().forEach(function (d) {
+      var items = groups[d].sort(function (a, b) { return b.t - a.t; });
+      var sum = items.reduce(function (a, e) { return a + e.krw; }, 0);
+      var label = parseYmd(d).toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" });
+      h += '<div class="day-group"><h3 class="day"><span>' + esc(label) + '</span><span class="num">' + won(sum) + "</span></h3>";
+      items.forEach(function (e) {
+        var meta = [], title = e.place || e.memo || catLabel(e.cat);
+        if (e.place || e.memo) meta.push(catLabel(e.cat));
+        if (e.place && e.memo) meta.push(e.memo);
+        meta.push(e.pay === "card" ? "카드" : "현금");
+        if (e.input === "local") meta.push(locFmt(e.loc, e.cur));
+        else if (e.jpy) meta.push(fmtN(e.jpy, 0) + " JPY · " + fmtRate(e.krw / e.jpy) + "원");
+        h += '<button type="button" class="row" data-id="' + esc(e.id) + '"><span class="r-main"><span class="r-title">' + esc(title) +
+          (e.pre ? '<span class="tag">사전</span>' : "") + (e.sample ? '<span class="tag">예시</span>' : "") + '</span><span class="r-meta">' + esc(meta.join(" · ")) + '</span></span><span class="r-amt num">' + won(e.krw) + "</span></button>";
+      });
+      h += "</div>";
+    });
+    $("list").innerHTML = h;
+  }
+  function render() {
+    var T = totals();
+    renderHeader(); renderSummary(T); renderBreakdown(T); renderList(); renderExchange(); renderSync(); updatePreview();
+  }
+
+  /* ---------- form ---------- */
+  function radio(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ""; }
+  function setRadio(name, v) { var el = document.querySelector('input[name="' + name + '"][value="' + v + '"]'); if (el) el.checked = true; }
+  function buildForm() {
+    $("cats").innerHTML = CATS.map(function (c, i) {
+      return '<label class="chip" for="cat-' + c.id + '"><input type="radio" name="cat" id="cat-' + c.id + '" value="' + c.id + '"' + (i === 0 ? " checked" : "") + "><span>" + esc(c.label) + "</span></label>";
+    }).join("");
+    $("setCur").innerHTML = Object.keys(CUR).map(function (k) { return '<option value="' + k + '">' + esc(CUR[k].n + " (" + k + ")") + "</option>"; }).join("");
+    $("date").value = todayStr();
+    var po = '<option value="">선택 안 함</option><option value="0">우대 없음</option>';
+    for (var p = 10; p <= 100; p += 10) po += '<option value="' + p + '">' + p + "%</option>";
+    $("exPct").innerHTML = po;
+    $("exDate").value = todayStr();
+  }
+  function curContext() { return editing ? { cur: editing.cur, rate: editing.rate } : { cur: state.trip.cur, rate: appliedRate() }; }
+  function updatePreview() {
+    var a = parseAmount($("amount").value), c = curContext(), el = $("preview");
+    var krwMode = radio("mode") === "krw", j = Math.round(parseAmount($("jpy").value));
+    $("jpyField").hidden = !krwMode;
+    if (krwMode) {
+      el.textContent = a && j ? "1엔 = " + fmtRate(a / j) + "원 (원화 ÷ 엔화)" : "원화로 입력하면 환전 평균 시세는 적용되지 않아요. 엔화를 함께 적으면 결제 환율을 계산해 줘요.";
+      return;
+    }
+    if (!a) { el.textContent = radio("mode") === "local" ? "환율 1 " + c.cur + " = " + fmtRate(c.rate) + "원 (" + rateSource() + ")" : "원화로 입력하면 환율은 적용되지 않아요."; return; }
+    if (radio("mode") === "local") el.textContent = "≈ " + won(a * c.rate) + "  (1 " + c.cur + " = " + fmtRate(c.rate) + "원 · " + rateSource() + ")";
+    else el.textContent = "원화로 입력하면 환율은 적용되지 않아요.";
+  }
+  function resetForm() {
+    editing = null;
+    $("jpy").value = ""; $("amount").value = ""; $("memo").value = ""; $("place").value = ""; $("pre").checked = false; $("formMsg").textContent = "";
+    $("entryTitle").textContent = "지출 추가"; $("submitBtn").textContent = "추가";
+    $("cancelEdit").hidden = true; $("deleteBtn").hidden = true; disarm();
+    $("modeLocalText").textContent = "현지 통화 · " + state.trip.cur;
+    updatePreview();
+  }
+  function startEdit(id) {
+    var e = state.expenses.filter(function (x) { return x.id === id; })[0];
+    if (!e) return;
+    editing = e;
+    setRadio("mode", e.input); setRadio("cat", e.cat); setRadio("pay", e.pay);
+    $("amount").value = e.input === "local" ? String(e.loc) : String(e.krw);
+    $("memo").value = e.memo || ""; $("place").value = e.place || ""; $("pre").checked = !!e.pre; $("jpy").value = e.jpy ? String(e.jpy) : ""; $("date").value = e.date; $("formMsg").textContent = "";
+    $("entryTitle").textContent = "지출 수정"; $("submitBtn").textContent = "수정 저장";
+    $("cancelEdit").hidden = false; $("deleteBtn").hidden = false; disarm();
+    $("modeLocalText").textContent = "현지 통화 · " + e.cur;
+    updatePreview();
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("entry").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    $("amount").focus();
+  }
+  var armTimer = null;
+  function disarm() { clearTimeout(armTimer); $("deleteBtn").classList.remove("armed"); $("deleteBtn").textContent = "삭제"; }
+
+  $("form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var amt = parseAmount($("amount").value);
+    if (!amt) { $("formMsg").textContent = "금액을 숫자로 입력해 주세요."; $("amount").focus(); return; }
+    var c = curContext(), mode = radio("mode");
+    var rec = {
+      date: $("date").value || todayStr(), cat: radio("cat") || "etc", place: $("place").value.trim(), memo: $("memo").value.trim(), pre: $("pre").checked, jpy: mode === "krw" ? (Math.round(parseAmount($("jpy").value)) || null) : null,
+      pay: radio("pay") || "cash", input: mode, cur: c.cur, rate: c.rate,
+      loc: mode === "local" ? amt : amt / c.rate, krw: mode === "local" ? Math.round(amt * c.rate) : Math.round(amt)
+    };
+    if (editing) {
+      var id = editing.id;
+      mutate(function (s) {
+        s.expenses = s.expenses.map(function (e) { return e.id === id ? Object.assign({}, e, rec, { sample: false }) : e; });
+      });
+      resetForm();
+    } else {
+      var now = Date.now();
+      rec.id = "e" + now.toString(36) + Math.random().toString(36).slice(2, 6); rec.t = now;
+      mutate(function (s) { s.expenses.push(rec); });
+      $("amount").value = ""; $("memo").value = ""; $("place").value = ""; $("pre").checked = false; $("jpy").value = ""; $("formMsg").textContent = ""; updatePreview();
+      $("amount").focus();
+    }
+  });
+  $("cancelEdit").addEventListener("click", resetForm);
+  $("deleteBtn").addEventListener("click", function () {
+    var b = $("deleteBtn");
+    if (!b.classList.contains("armed")) {
+      b.classList.add("armed"); b.textContent = "정말 삭제할까요?";
+      armTimer = setTimeout(disarm, 4000); return;
+    }
+    var id = editing && editing.id;
+    mutate(function (s) { s.expenses = s.expenses.filter(function (e) { return e.id !== id; }); });
+    resetForm();
+  });
+  $("amount").addEventListener("input", updatePreview);
+  $("jpy").addEventListener("input", updatePreview);
+  document.querySelectorAll('input[name="mode"]').forEach(function (r) { r.addEventListener("change", updatePreview); });
+  $("list").addEventListener("click", function (ev) {
+    var row = ev.target.closest(".row"); if (row) startEdit(row.getAttribute("data-id"));
+  });
+  $("summary").addEventListener("click", function (ev) { if (ev.target.id === "openSettings") toggleSettings(true); });
+  $("clearSample").addEventListener("click", function () {
+    mutate(function (s) { s.expenses = s.expenses.filter(function (e) { return !e.sample; }); });
+    if (editing && editing.sample) resetForm();
+  });
+
+  /* ---------- settings ---------- */
+  function toggleSettings(open) {
+    var p = $("settings"), o = typeof open === "boolean" ? open : p.hidden;
+    p.hidden = !o; $("settingsBtn").setAttribute("aria-expanded", String(o));
+    if (o) { fillSettings(); p.scrollIntoView({ block: "nearest" }); }
+  }
+  function fillSettings() {
+    var t = state.trip;
+    $("setName").value = t.name; $("setCur").value = t.cur; $("setRate").value = t.rate;
+    $("setBudget").value = t.budget || ""; $("setStart").value = t.start || ""; $("setEnd").value = t.end || "";
+  }
+  $("settingsBtn").addEventListener("click", function () { toggleSettings(); });
+  function bindSetting(id, fn, ev) { $(id).addEventListener(ev || "input", function () { mutate(function (s) { fn(s.trip, $(id).value); }); updatePreview(); }); }
+  bindSetting("setName", function (t, v) { t.name = v.slice(0, 40); });
+  bindSetting("setBudget", function (t, v) { t.budget = Math.max(0, Number(v) || 0); });
+  bindSetting("setStart", function (t, v) { t.start = v; }, "change");
+  bindSetting("setEnd", function (t, v) { t.end = v; }, "change");
+  $("setRate").addEventListener("input", function () {
+    var r = Number($("setRate").value);
+    if (r > 0) { mutate(function (s) { s.trip.rate = r; }); updatePreview(); }
+  });
+  $("setCur").addEventListener("change", function () {
+    var c = $("setCur").value;
+    mutate(function (s) { s.trip.cur = c; s.trip.rate = CUR[c].rate; });
+    $("setRate").value = state.trip.rate; updatePreview();
+  });
+
+  /* ---------- exchange ---------- */
+  function applyExOpen() {
+    $("exBody").hidden = !exOpen;
+    $("exToggle").textContent = exOpen ? "접기" : "펼치기";
+    $("exToggle").setAttribute("aria-expanded", String(exOpen));
+  }
+  function sumItem(label, value, cls) {
+    return '<div><span class="label">' + esc(label) + '</span><strong class="num' + (cls ? " " + cls : "") + '">' + esc(value) + "</strong></div>";
+  }
+  function renderExchange() {
+    var X = exTotals(), list = state.exchanges, h;
+    $("exLine").textContent = X.n ? "총 " + fmtN(X.yen, 0) + "엔 · 평균 " + fmtRate(X.avg) + "원/엔" : "환전한 현금을 기록하면 평균 시세를 계산해요.";
+    var byRecent = list.slice().sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+    var seen = {}, opts = "";
+    byRecent.forEach(function (x) {
+      var r = +Number(x.rate).toFixed(2);
+      if (r > 0 && !seen[r] && Object.keys(seen).length < 6) { seen[r] = 1; opts += '<option value="' + r + '"></option>'; }
+    });
+    $("exRateList").innerHTML = opts;
+    if (!X.n) h = '<p class="empty">아직 환전 기록이 없어요.</p>';
+    else {
+      h = list.slice().sort(function (a, b) { return a.date === b.date ? (b.t || 0) - (a.t || 0) : (a.date < b.date ? 1 : -1); }).map(function (x) {
+        var meta = [];
+        if (x.date) meta.push(parseYmd(x.date).toLocaleDateString("ko-KR", { month: "long", day: "numeric" }));
+        if (x.pct != null) meta.push(x.pct === 0 ? "우대 없음" : "우대 " + x.pct + "%");
+        if (x.memo) meta.push(x.memo);
+        return '<button type="button" class="row" data-id="' + esc(x.id) + '"><span class="r-main"><span class="r-title">' + esc(x.bank || "은행 미입력") +
+          '</span><span class="r-meta">' + esc(meta.join(" · ")) + '</span></span><span class="r-side"><span class="r-amt num">' + fmtN(x.yen, 0) +
+          '엔</span><span class="r-sub num">' + fmtRate(x.krw / x.yen) + "원 · " + won(x.krw) + "</span></span></button>";
+      }).join("");
+    }
+    $("exList").innerHTML = h;
+    if (!X.n) { $("exSummary").innerHTML = '<p class="empty">환전 기록을 추가하면 총 환전액과 평균 시세가 여기에 정리돼요.</p>'; return; }
+    var spent = cashYenSpent(), left = X.yen - spent, a = fmtRate(X.lo), b = fmtRate(X.hi);
+    $("exSummary").innerHTML =
+      '<div class="ex-sum">' + sumItem("총 환전 엔화", fmtN(X.yen, 0) + "엔") + sumItem("환전에 쓴 원화", won(X.krw)) + sumItem("평균 시세", fmtRate(X.avg) + "원/엔") + "</div>" +
+      '<div class="ex-sum">' + sumItem("사용한 현금", fmtN(spent, 0) + "엔") +
+      sumItem("남은 현금", (left < 0 ? "−" : "") + fmtN(Math.abs(left), 0) + "엔", left < 0 ? "neg" : "") + sumItem("환율 범위", a === b ? a : a + " ~ " + b) + "</div>" +
+      '<p class="hint">평균 시세는 지출 추가에서 현지 통화(엔)로 입력할 때만 적용돼요. 사용한 현금은 현지 통화와 현금으로 적은 지출만 더해요.</p>';
+  }
+  function exParse() {
+    return { yen: parseAmount($("exYen").value), rate: parseAmount($("exRate").value), krwIn: parseAmount($("exKrw").value) };
+  }
+  function exUpdatePreview() {
+    var p = exParse(), el = $("exPreview"), yen = Math.round(p.yen);
+    if (!yen) el.textContent = "엔화 금액과 환율을 넣으면 낸 원화를 계산해요.";
+    else if (p.krwIn > 0) el.textContent = "실제 낸 " + won(p.krwIn) + " 기준 · 1엔 = " + fmtRate(p.krwIn / yen) + "원";
+    else if (p.rate > 0) el.textContent = "≈ " + won(yen * p.rate) + " (엔화 × 환율)";
+    else el.textContent = "환율을 넣으면 낸 원화를 계산해요.";
+  }
+  function exDisarm() { clearTimeout(exArmTimer); $("exDelete").classList.remove("armed"); $("exDelete").textContent = "삭제"; }
+  function exResetForm() {
+    editingEx = null;
+    $("exYen").value = ""; $("exRate").value = ""; $("exKrw").value = ""; $("exMemo").value = ""; $("exBank").value = "";
+    $("exPct").value = ""; $("exDate").value = todayStr(); $("exMsg").textContent = "";
+    $("exFormTitle").textContent = "환전 추가"; $("exSubmit").textContent = "추가";
+    $("exCancel").hidden = true; $("exDelete").hidden = true; exDisarm(); exUpdatePreview();
+  }
+  function exStartEdit(id) {
+    var x = state.exchanges.filter(function (e) { return e.id === id; })[0];
+    if (!x) return;
+    editingEx = x;
+    $("exYen").value = String(x.yen); $("exRate").value = String(+Number(x.rate).toFixed(4));
+    $("exKrw").value = Math.round(x.yen * x.rate) === x.krw ? "" : String(x.krw);
+    $("exPct").value = x.pct == null ? "" : String(x.pct);
+    $("exDate").value = x.date || todayStr(); $("exBank").value = x.bank || ""; $("exMemo").value = x.memo || ""; $("exMsg").textContent = "";
+    $("exFormTitle").textContent = "환전 수정"; $("exSubmit").textContent = "수정 저장";
+    $("exCancel").hidden = false; $("exDelete").hidden = false; exDisarm(); exUpdatePreview();
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("exForm").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    $("exYen").focus();
+  }
+  $("exForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var p = exParse(), yen = Math.round(p.yen), msg = $("exMsg");
+    if (!yen) { msg.textContent = "환전한 엔화 금액을 숫자로 입력해 주세요."; $("exYen").focus(); return; }
+    if (!(p.rate > 0) && !(p.krwIn > 0)) { msg.textContent = "적용 환율을 입력해 주세요."; $("exRate").focus(); return; }
+    var krw = p.krwIn > 0 ? Math.round(p.krwIn) : Math.round(yen * p.rate);
+    var rec = {
+      date: $("exDate").value || todayStr(), yen: yen, rate: p.rate > 0 ? p.rate : krw / yen, krw: krw,
+      pct: $("exPct").value === "" ? null : Number($("exPct").value), bank: $("exBank").value.trim(), memo: $("exMemo").value.trim()
+    };
+    if (editingEx) {
+      var id = editingEx.id;
+      mutate(function (s) { s.exchanges = s.exchanges.map(function (x) { return x.id === id ? Object.assign({}, x, rec) : x; }); });
+      exResetForm();
+    } else {
+      var now = Date.now();
+      rec.id = "x" + now.toString(36) + Math.random().toString(36).slice(2, 6); rec.t = now;
+      mutate(function (s) { s.exchanges.push(rec); });
+      $("exYen").value = ""; $("exRate").value = ""; $("exKrw").value = ""; $("exMemo").value = ""; msg.textContent = "";
+      exUpdatePreview(); $("exYen").focus();
+    }
+  });
+  ["exYen", "exRate", "exKrw"].forEach(function (id) { $(id).addEventListener("input", exUpdatePreview); });
+  $("exCancel").addEventListener("click", exResetForm);
+  $("exDelete").addEventListener("click", function () {
+    var b = $("exDelete");
+    if (!b.classList.contains("armed")) {
+      b.classList.add("armed"); b.textContent = "정말 삭제할까요?";
+      exArmTimer = setTimeout(exDisarm, 4000); return;
+    }
+    var id = editingEx && editingEx.id;
+    mutate(function (s) { s.exchanges = s.exchanges.filter(function (x) { return x.id !== id; }); });
+    exResetForm();
+  });
+  $("exList").addEventListener("click", function (ev) {
+    var row = ev.target.closest(".row"); if (row) exStartEdit(row.getAttribute("data-id"));
+  });
+  $("exToggle").addEventListener("click", function () {
+    exOpen = !exOpen;
+    try { localStorage.setItem(LS + "-ex", exOpen ? "1" : "0"); } catch (e) {}
+    applyExOpen();
+  });
+
+  /* ---------- export ---------- */
+  $("exportBtn").addEventListener("click", function () {
+    if (!dlNS) return;
+    function q(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+    var rows = [["날짜", "분류", "사용처", "메모", "결제", "사전경비", "입력통화", "현지금액", "환율(원)", "원화"]];
+    state.expenses.slice().sort(function (a, b) { return a.date === b.date ? a.t - b.t : (a.date < b.date ? -1 : 1); }).forEach(function (e) {
+      rows.push([e.date, catLabel(e.cat), e.place, e.memo, e.pay === "card" ? "카드" : "현금", e.pre ? "예" : "", e.cur, e.input === "local" ? e.loc : (e.jpy || ""), e.input !== "local" && e.jpy ? Math.round(e.krw / e.jpy * 100) / 100 : e.rate, e.krw]);
+    });
+    var csv = "﻿" + rows.map(function (r) { return r.map(q).join(","); }).join("\r\n");
+    dlNS.save({ filename: "travel-ledger.csv", data: csv }).catch(function (err) {
+      if (err && err.code === "declined") return;
+      $("syncNote").textContent = "내보내기를 할 수 없어요. 브라우저나 컴퓨터에서 열어 보세요.";
+    });
+  });
+
+  /* ---------- optional capabilities ---------- */
+  async function initRemote() {
+    var c = window.claude;
+    if (!c || !c.use) return;
+    try { var dl = await c.use("downloads"); if (dl) { dlNS = dl; $("exportBtn").hidden = false; } } catch (e) {}
+    try {
+      var both = await Promise.all([c.use("user"), c.use("db")]);
+      var user = both[0], db = both[1];
+      if (!user || !db) return;
+      var uid = await user.id();
+      if (!uid) return;
+      ref = db.doc("data/users/" + uid + "/ledger");
+      ref.onSnapshot(function (snap) {
+        if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
+        if (snap.exists) {
+          var d = normalize(JSON.parse(JSON.stringify(snap.data())));
+          if (d.updatedAt > state.updatedAt) { state = d; saveLocal(); if (editing) resetForm(); render(); }
+          else if (d.updatedAt < state.updatedAt && !writing) { dirty = true; flush(); return; }
+          setSync("cloud");
+        } else if (state.updatedAt > 0) { dirty = true; flush(); }
+        else setSync("cloud");
+      }, function () { setSync("local"); });
+    } catch (e) {}
+  }
+
+  buildForm();
+  applyExOpen();
+  exUpdatePreview();
+  render();
+  updatePreview();
+  initRemote();
+})();
+</script>
+
+</body></html>
